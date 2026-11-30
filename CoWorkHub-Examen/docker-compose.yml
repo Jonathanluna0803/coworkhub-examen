@@ -1,0 +1,43 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: coworkhub
+      MYSQL_USER: coworkhub
+      MYSQL_PASSWORD: coworkhub
+      MYSQL_ROOT_PASSWORD: root
+      TZ: America/Bogota
+    ports:
+      - "3306:3306"
+    volumes:
+      - coworkhub-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u coworkhub -pcoworkhub --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://mysql:3306/coworkhub?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USERNAME: coworkhub
+      DB_PASSWORD: coworkhub
+      APP_MODE: development
+      TZ: America/Bogota
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 60s
+
+volumes:
+  coworkhub-data:
